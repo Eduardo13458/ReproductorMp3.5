@@ -73,11 +73,11 @@
             // 
             dgvMediaPlayer.AllowUserToAddRows = false;
             dgvMediaPlayer.AllowUserToDeleteRows = false;
+            dgvMediaPlayer.AllowUserToOrderColumns = true;
             dgvMediaPlayer.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvMediaPlayer.Columns.AddRange(new DataGridViewColumn[] { ColCover, ColTitle, ColArtist, ColAlbum, ColDuration, ColRute });
             dgvMediaPlayer.Location = new Point(12, 12);
             dgvMediaPlayer.Name = "dgvMediaPlayer";
-            dgvMediaPlayer.ReadOnly = true;
             dgvMediaPlayer.RowHeadersWidth = 51;
             dgvMediaPlayer.Size = new Size(802, 318);
             dgvMediaPlayer.TabIndex = 0;
@@ -87,7 +87,6 @@
             ColCover.HeaderText = "Portada";
             ColCover.MinimumWidth = 6;
             ColCover.Name = "ColCover";
-            ColCover.ReadOnly = true;
             ColCover.Width = 125;
             // 
             // ColTitle
@@ -95,7 +94,6 @@
             ColTitle.HeaderText = "Titulo";
             ColTitle.MinimumWidth = 6;
             ColTitle.Name = "ColTitle";
-            ColTitle.ReadOnly = true;
             ColTitle.Width = 125;
             // 
             // ColArtist
@@ -103,7 +101,6 @@
             ColArtist.HeaderText = "Artista";
             ColArtist.MinimumWidth = 6;
             ColArtist.Name = "ColArtist";
-            ColArtist.ReadOnly = true;
             ColArtist.Width = 125;
             // 
             // ColAlbum
@@ -111,7 +108,6 @@
             ColAlbum.HeaderText = "Album";
             ColAlbum.MinimumWidth = 6;
             ColAlbum.Name = "ColAlbum";
-            ColAlbum.ReadOnly = true;
             ColAlbum.Width = 125;
             // 
             // ColDuration
@@ -119,7 +115,6 @@
             ColDuration.HeaderText = "Duracion";
             ColDuration.MinimumWidth = 6;
             ColDuration.Name = "ColDuration";
-            ColDuration.ReadOnly = true;
             ColDuration.Width = 125;
             // 
             // ColRute
@@ -127,7 +122,6 @@
             ColRute.HeaderText = "Ruta";
             ColRute.MinimumWidth = 6;
             ColRute.Name = "ColRute";
-            ColRute.ReadOnly = true;
             ColRute.Width = 125;
             // 
             // picNext
@@ -178,6 +172,7 @@
             TrackBarVolume.Name = "TrackBarVolume";
             TrackBarVolume.Size = new Size(169, 56);
             TrackBarVolume.TabIndex = 5;
+            TrackBarVolume.Value = 20;
             // 
             // TrackBarTimer
             // 
@@ -222,13 +217,14 @@
             btnOpenWindowsMedia.TabIndex = 10;
             btnOpenWindowsMedia.Text = "Reproductor Windows media";
             btnOpenWindowsMedia.UseVisualStyleBackColor = true;
+            btnOpenWindowsMedia.Click += btnOpenWindowsMedia_Click_1;
             // 
             // txtLyrics
             // 
-            txtLyrics.Location = new Point(829, 12);
+            txtLyrics.Location = new Point(1159, 341);
             txtLyrics.Multiline = true;
             txtLyrics.Name = "txtLyrics";
-            txtLyrics.Size = new Size(402, 318);
+            txtLyrics.Size = new Size(534, 318);
             txtLyrics.TabIndex = 11;
             // 
             // lblVolume
@@ -239,7 +235,7 @@
             lblVolume.Name = "lblVolume";
             lblVolume.Size = new Size(91, 20);
             lblVolume.TabIndex = 12;
-            lblVolume.Text = "Volume 50%";
+            lblVolume.Text = "Volume 20%";
             lblVolume.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // lblTiempoActual
@@ -255,7 +251,7 @@
             // 
             // btnAgregarAPlaylist
             // 
-            btnAgregarAPlaylist.Location = new Point(10, 509);
+            btnAgregarAPlaylist.Location = new Point(935, 73);
             btnAgregarAPlaylist.Name = "btnAgregarAPlaylist";
             btnAgregarAPlaylist.Size = new Size(218, 29);
             btnAgregarAPlaylist.TabIndex = 14;
@@ -264,7 +260,7 @@
             // 
             // btnLimpiarPlaylist
             // 
-            btnLimpiarPlaylist.Location = new Point(234, 509);
+            btnLimpiarPlaylist.Location = new Point(935, 108);
             btnLimpiarPlaylist.Name = "btnLimpiarPlaylist";
             btnLimpiarPlaylist.Size = new Size(218, 29);
             btnLimpiarPlaylist.TabIndex = 15;
@@ -277,11 +273,11 @@
             dgvPlaylist.AllowUserToDeleteRows = false;
             dgvPlaylist.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvPlaylist.Columns.AddRange(new DataGridViewColumn[] { ColPlaylistTitle, ColPlaylistArtist, ColPlaylistDuration, ColPlaylistRute });
-            dgvPlaylist.Location = new Point(729, 370);
+            dgvPlaylist.Location = new Point(1159, 12);
             dgvPlaylist.Name = "dgvPlaylist";
             dgvPlaylist.ReadOnly = true;
             dgvPlaylist.RowHeadersWidth = 51;
-            dgvPlaylist.Size = new Size(597, 318);
+            dgvPlaylist.Size = new Size(534, 318);
             dgvPlaylist.TabIndex = 16;
             // 
             // ColPlaylistTitle
@@ -320,18 +316,18 @@
             // 
             lblPlaylistCanciones.AutoSize = true;
             lblPlaylistCanciones.BackColor = SystemColors.AppWorkspace;
-            lblPlaylistCanciones.Location = new Point(477, 513);
+            lblPlaylistCanciones.Location = new Point(955, 44);
             lblPlaylistCanciones.Name = "lblPlaylistCanciones";
-            lblPlaylistCanciones.Size = new Size(99, 20);
+            lblPlaylistCanciones.Size = new Size(175, 20);
             lblPlaylistCanciones.TabIndex = 17;
-            lblPlaylistCanciones.Text = "Volume 100%";
+            lblPlaylistCanciones.Text = "Canciones en la playlist 0";
             lblPlaylistCanciones.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1624, 700);
+            ClientSize = new Size(1741, 926);
             Controls.Add(lblPlaylistCanciones);
             Controls.Add(dgvPlaylist);
             Controls.Add(btnLimpiarPlaylist);
@@ -380,12 +376,6 @@
         private Button btnOpenWindowsMedia;
         private TextBox txtLyrics;
         private Label lblVolume;
-        private DataGridViewImageColumn ColCover;
-        private DataGridViewTextBoxColumn ColTitle;
-        private DataGridViewTextBoxColumn ColArtist;
-        private DataGridViewTextBoxColumn ColAlbum;
-        private DataGridViewTextBoxColumn ColDuration;
-        private DataGridViewTextBoxColumn ColRute;
         private Label lblTiempoActual;
         private Button btnAgregarAPlaylist;
         private Button btnLimpiarPlaylist;
@@ -395,5 +385,11 @@
         private DataGridViewTextBoxColumn ColPlaylistArtist;
         private DataGridViewTextBoxColumn ColPlaylistDuration;
         private DataGridViewTextBoxColumn ColPlaylistRute;
+        private DataGridViewImageColumn ColCover;
+        private DataGridViewTextBoxColumn ColTitle;
+        private DataGridViewTextBoxColumn ColArtist;
+        private DataGridViewTextBoxColumn ColAlbum;
+        private DataGridViewTextBoxColumn ColDuration;
+        private DataGridViewTextBoxColumn ColRute;
     }
 }

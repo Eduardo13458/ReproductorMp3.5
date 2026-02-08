@@ -1,7 +1,8 @@
-﻿using System.IO; // Añade esta línea para referenciar explícitamente System.IO.File
-using NAudio.Wave;
-using TagLib;
+﻿using NAudio.Wave;
+using System.Diagnostics;
+using System.IO; // Añade esta línea para referenciar explícitamente System.IO.File
 using System.Text.Json;
+using TagLib;
 // Elimina o comenta la siguiente línea si no usas directamente TagLib.Aac.File
 // using TagLib.Aac;
 
@@ -9,8 +10,9 @@ namespace ReproductorMp3._5
 {
     public partial class Form1 : Form
     {
-        private IWavePlayer wavePlayer;
-        private AudioFileReader audioFileReader;
+        private IWavePlayer? wavePlayer;
+        private AudioFileReader? audioFileReader;
+        private WaveOutEvent? _outputDevice;
         private bool isPlaying = false;
         private List<PlaylistSong> playlistTemporal = new List<PlaylistSong>();
 
@@ -25,9 +27,14 @@ namespace ReproductorMp3._5
         private void InitializeAudioPlayer()
         {
             wavePlayer = new WaveOutEvent();
+            TrackBarVolume.Minimum = 0;
+            TrackBarVolume.Maximum = 100;
+            TrackBarVolume.Value = 20;
+            lblVolume.Text = $"Volumen: {TrackBarVolume.Value}%";
         }
 
         private void ConfigureDataGridView()
+
         {
             dgvMediaPlayer.AllowUserToOrderColumns = false;
             dgvMediaPlayer.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
@@ -54,7 +61,7 @@ namespace ReproductorMp3._5
             btnLimpiarPlaylist.Click += BtnLimpiarPlaylist_Click;
         }
 
-        private void BtnOpenFolder_Click(object sender, EventArgs e)
+        private void BtnOpenFolder_Click(object? sender, EventArgs e)
         {
             using (FolderBrowserDialog folderDialog = new FolderBrowserDialog())
             {
@@ -69,6 +76,9 @@ namespace ReproductorMp3._5
         {
             try
             {
+                // Debugging
+                DebugCheckCovers(folderPath);
+
                 dgvMediaPlayer.Rows.Clear();
                 string[] musicExtensions = { "*.mp3", "*.wav", "*.flac", "*.m4a" };
                 var musicFiles = new List<string>();
@@ -115,25 +125,34 @@ namespace ReproductorMp3._5
             return metadata;
         }
 
-        private Image ExtractCover(TagLib.File file)
+        private Image? ExtractCover(TagLib.File file)
         {
             try
             {
                 if (file.Tag.Pictures == null || file.Tag.Pictures.Length <= 0)
                 {
+                    return null;
                 }
-                else
+
+                var picture = file.Tag.Pictures[0];
+                byte[] imageData = picture.Data.Data;
+
+                using (MemoryStream ms = new MemoryStream(imageData))
                 {
-                    var picture = file.Tag.Pictures[0];
-                    using (var ms = new MemoryStream(picture.Data.Data))
+                    // Crear una copia de la imagen usando un nuevo MemoryStream
+                    using (Image tempImage = Image.FromStream(ms))
                     {
-                        return Image.FromStream(ms);
+                        // Clonar la imagen para que sea independiente del stream
+                        Bitmap clonedImage = new Bitmap(tempImage);
+                        return clonedImage;
                     }
                 }
             }
-            catch { }
-
-            return null;
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error extrayendo portada: {ex.Message}");
+                return null;
+            }
         }
 
         private void AddSongToGrid(SongMetadata metadata, string filePath)
@@ -183,16 +202,16 @@ namespace ReproductorMp3._5
             return placeholder;
         }
 
-        private void DgvMediaPlayer_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        private void DgvMediaPlayer_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
             {
                 dgvMediaPlayer.Rows[e.RowIndex].Selected = true;
-                PicPlay_Click(null, null);
+                PicPlay_Click(null, EventArgs.Empty);
             }
         }
 
-        private void DgvMediaPlayer_RowEnter(object sender, DataGridViewCellEventArgs e)
+        private void DgvMediaPlayer_RowEnter(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
             {
@@ -211,7 +230,7 @@ namespace ReproductorMp3._5
             this.Text = $"Reproductor MP3 - {title} - {artist}";
         }
 
-        private void PicPlay_Click(object sender, EventArgs e)
+        private void PicPlay_Click(object? sender, EventArgs e)
         {
             if (dgvMediaPlayer.SelectedRows.Count == 0)
             {
@@ -219,16 +238,15 @@ namespace ReproductorMp3._5
                 return;
             }
 
-            string rutaArchivo = dgvMediaPlayer.SelectedRows[0].Cells["ColRute"].Value?.ToString();
+            string? rutaArchivo = dgvMediaPlayer.SelectedRows[0].Cells["ColRute"].Value?.ToString();
 
-            // Cambia File.Exists por System.IO.File.Exists para evitar ambigüedad
             if (string.IsNullOrEmpty(rutaArchivo) || !System.IO.File.Exists(rutaArchivo))
             {
                 MessageBox.Show("Archivo no encontrado.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            if (wavePlayer.PlaybackState == PlaybackState.Paused && isPlaying)
+            if (wavePlayer?.PlaybackState == PlaybackState.Paused && isPlaying)
             {
                 wavePlayer.Play();
             }
@@ -236,14 +254,18 @@ namespace ReproductorMp3._5
             {
                 StopPlayback();
                 audioFileReader = new AudioFileReader(rutaArchivo);
-                wavePlayer.Init(audioFileReader);
-                wavePlayer.Play();
+
+                // 👈 IMPORTANTE: Establece el volumen ANTES de reproducir
+                audioFileReader.Volume = TrackBarVolume.Value / 100f;
+
+                wavePlayer?.Init(audioFileReader);
+                wavePlayer?.Play();
                 isPlaying = true;
                 timerTrackBarTimer.Start();
             }
         }
 
-        private void PicPause_Click(object sender, EventArgs e)
+        private void PicPause_Click(object? sender, EventArgs e)
         {
             if (wavePlayer?.PlaybackState == PlaybackState.Playing)
             {
@@ -252,7 +274,7 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void PicBack_Click(object sender, EventArgs e)
+        private void PicBack_Click(object? sender, EventArgs e)
         {
             StopPlayback();
             if (dgvMediaPlayer.SelectedRows.Count > 0)
@@ -266,7 +288,7 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void PicNext_Click(object sender, EventArgs e)
+        private void PicNext_Click(object? sender, EventArgs e)
         {
             StopPlayback();
             if (dgvMediaPlayer.SelectedRows.Count > 0)
@@ -285,23 +307,36 @@ namespace ReproductorMp3._5
             wavePlayer?.Stop();
             isPlaying = false;
             timerTrackBarTimer.Stop();
+
             if (audioFileReader != null)
             {
                 audioFileReader.Dispose();
                 audioFileReader = null;
             }
-        }
 
-        private void TrackBarVolume_ValueChanged(object sender, EventArgs e)
-        {
-            if (audioFileReader != null)
+            // Limpiar imágenes del DataGridView
+            foreach (DataGridViewRow row in dgvMediaPlayer.Rows)
             {
-                audioFileReader.Volume = TrackBarVolume.Value / 100f;
-                lblVolume.Text = $"Volumen: {TrackBarVolume.Value}%";
+                if (row.Cells["ColCover"].Value is Image img && !(img is Bitmap))
+                {
+                    img?.Dispose();
+                }
             }
         }
 
-        private void TrackBarTimer_MouseUp(object sender, MouseEventArgs e)
+        private void TrackBarVolume_ValueChanged(object? sender, EventArgs e)
+        {
+            // Actualiza el volumen solo si hay audio cargado
+            if (audioFileReader != null)
+            {
+                audioFileReader.Volume = TrackBarVolume.Value / 100f;
+            }
+
+            // Actualiza la etiqueta siempre
+            lblVolume.Text = $"Volumen: {TrackBarVolume.Value}%";
+        }
+
+        private void TrackBarTimer_MouseUp(object? sender, MouseEventArgs e)
         {
             if (audioFileReader != null)
             {
@@ -309,13 +344,13 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void Timer1_Tick(object sender, EventArgs e)
+        private void Timer1_Tick(object? sender, EventArgs e)
         {
             if (audioFileReader != null && wavePlayer?.PlaybackState == PlaybackState.Playing)
             {
                 TrackBarTimer.Maximum = (int)audioFileReader.TotalTime.TotalSeconds;
                 TrackBarTimer.Value = (int)audioFileReader.CurrentTime.TotalSeconds;
-                
+
                 string currentTime = FormatTime(audioFileReader.CurrentTime);
                 string totalTime = FormatTime(audioFileReader.TotalTime);
                 lblTiempoActual.Text = $"{currentTime} / {totalTime}";
@@ -327,7 +362,7 @@ namespace ReproductorMp3._5
             return $"{(int)time.TotalMinutes}:{time.Seconds:D2}";
         }
 
-        private void BtnAgregarAPlaylist_Click(object sender, EventArgs e)
+        private void BtnAgregarAPlaylist_Click(object? sender, EventArgs e)
         {
             if (dgvMediaPlayer.SelectedRows.Count == 0)
             {
@@ -357,7 +392,7 @@ namespace ReproductorMp3._5
             MessageBox.Show($"Se agregaron {dgvMediaPlayer.SelectedRows.Count} canción(es) a la playlist.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void BtnLimpiarPlaylist_Click(object sender, EventArgs e)
+        private void BtnLimpiarPlaylist_Click(object? sender, EventArgs e)
         {
             if (playlistTemporal.Count == 0)
             {
@@ -371,7 +406,7 @@ namespace ReproductorMp3._5
             MessageBox.Show("Playlist limpiada correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void BtnSavePlaylist_Click(object sender, EventArgs e)
+        private void BtnSavePlaylist_Click(object? sender, EventArgs e)
         {
             if (playlistTemporal.Count == 0)
             {
@@ -408,7 +443,7 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void BtnCargarPlaylist_Click(object sender, EventArgs e)
+        private void BtnCargarPlaylist_Click(object? sender, EventArgs e)
         {
             using (OpenFileDialog openDialog = new OpenFileDialog())
             {
@@ -419,7 +454,7 @@ namespace ReproductorMp3._5
                 {
                     try
                     {
-                        List<PlaylistSong> songs = null;
+                        List<PlaylistSong>? songs = null;
 
                         if (openDialog.FileName.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase))
                         {
@@ -531,29 +566,111 @@ namespace ReproductorMp3._5
             return songs;
         }
 
-        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
+        private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
         {
             StopPlayback();
             wavePlayer?.Dispose();
+        }
+
+        private void TrackBarVolume_Scroll(object? sender, EventArgs e)
+        {
+            TrackBarVolume_ValueChanged(sender, e);
+        }
+
+        private void btnOpenWindowsMedia_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                // Si se está reproduciendo, pausar antes de abrir en el reproductor externo
+                if (wavePlayer?.PlaybackState == PlaybackState.Playing)
+                {
+                    try
+                    {
+                        wavePlayer.Pause();
+                    }
+                    catch
+                    {
+                        // Silenciar errores al pausar
+                    }
+                }
+
+                if (dgvMediaPlayer.SelectedRows.Count == 0)
+                {
+                    MessageBox.Show("Selecciona una canción para abrirla externamente.", "Información", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                // 👈 FIX: Cambiar "Ruta" por "ColRute"
+                var pathObj = dgvMediaPlayer.SelectedRows[0].Cells["ColRute"].Value;
+                string? path = pathObj?.ToString();
+
+                if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
+                {
+                    MessageBox.Show("Archivo no encontrado.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                try
+                {
+                    var psi = new ProcessStartInfo(path)
+                    {
+                        UseShellExecute = true
+                    };
+                    Process.Start(psi);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"No se pudo abrir el archivo en el reproductor externo: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error al abrir en reproductor externo: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void DebugCheckCovers(string folderPath)
+        {
+            try
+            {
+                var files = Directory.GetFiles(folderPath, "*.mp3", SearchOption.TopDirectoryOnly);
+
+                foreach (var filePath in files)
+                {
+                    try
+                    {
+                        var file = TagLib.File.Create(filePath);
+                        bool hasCover = file.Tag.Pictures != null && file.Tag.Pictures.Length > 0;
+                        Debug.WriteLine($"{Path.GetFileName(filePath)}: Portada = {(hasCover ? "SÍ" : "NO")}");
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        private void btnOpenWindowsMedia_Click_1(object sender, EventArgs e)
+        {
+            btnOpenWindowsMedia_Click(sender, e);
         }
     }
 
     public class SongMetadata
     {
-        public string Title { get; set; }
-        public string Artist { get; set; }
-        public string Album { get; set; }
-        public string Duration { get; set; }
-        public string FilePath { get; set; }
-        public Image Cover { get; set; }
+        public string? Title { get; set; }
+        public string? Artist { get; set; }
+        public string? Album { get; set; }
+        public string? Duration { get; set; }
+        public string? FilePath { get; set; }
+        public Image? Cover { get; set; }
     }
 
     public class PlaylistSong
     {
-        public string Title { get; set; }
-        public string Artist { get; set; }
-        public string Album { get; set; }
-        public string Duration { get; set; }
-        public string FilePath { get; set; }
+        public string? Title { get; set; }
+        public string? Artist { get; set; }
+        public string? Album { get; set; }
+        public string? Duration { get; set; }
+        public string? FilePath { get; set; }
     }
 }
