@@ -1,10 +1,8 @@
 ﻿using NAudio.Wave;
 using System.Diagnostics;
-using System.IO; // Añade esta línea para referenciar explícitamente System.IO.File
+using System.IO;
 using System.Text.Json;
 using TagLib;
-// Elimina o comenta la siguiente línea si no usas directamente TagLib.Aac.File
-// using TagLib.Aac;
 
 namespace ReproductorMp3._5
 {
@@ -22,6 +20,20 @@ namespace ReproductorMp3._5
             InitializeAudioPlayer();
             AttachEventHandlers();
             ConfigureDataGridView();
+            
+            // Ajustar cómo se muestra la portada en la celda
+            ConfigureCoverColumn();
+        }
+
+        private void ConfigureCoverColumn()
+        {
+            if (dgvMediaPlayer.Columns["ColCover"] is DataGridViewImageColumn coverCol)
+            {
+                coverCol.ImageLayout = DataGridViewImageCellLayout.Zoom;
+            }
+
+            // Ajustar altura de fila para que se vea mejor la imagen
+            dgvMediaPlayer.RowTemplate.Height = 80;  // o más si quieres portadas más grandes
         }
 
         private void InitializeAudioPlayer()
@@ -34,7 +46,6 @@ namespace ReproductorMp3._5
         }
 
         private void ConfigureDataGridView()
-
         {
             dgvMediaPlayer.AllowUserToOrderColumns = false;
             dgvMediaPlayer.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
@@ -59,24 +70,24 @@ namespace ReproductorMp3._5
             btnCargarPlaylist.Click += BtnCargarPlaylist_Click;
             btnAgregarAPlaylist.Click += BtnAgregarAPlaylist_Click;
             btnLimpiarPlaylist.Click += BtnLimpiarPlaylist_Click;
+            BtnBuscarLetra.Click += BtnBuscarLetra_Click;   // ← NUEVO
         }
 
-        private void BtnOpenFolder_Click(object? sender, EventArgs e)
+        private async void BtnOpenFolder_Click(object? sender, EventArgs e)
         {
             using (FolderBrowserDialog folderDialog = new FolderBrowserDialog())
             {
                 if (folderDialog.ShowDialog() == DialogResult.OK)
                 {
-                    LoadMusicFromFolder(folderDialog.SelectedPath);
+                    await LoadMusicFromFolder(folderDialog.SelectedPath);
                 }
             }
         }
 
-        private void LoadMusicFromFolder(string folderPath)
+        private async Task LoadMusicFromFolder(string folderPath)
         {
             try
             {
-                // Debugging
                 DebugCheckCovers(folderPath);
 
                 dgvMediaPlayer.Rows.Clear();
@@ -88,12 +99,13 @@ namespace ReproductorMp3._5
                     musicFiles.AddRange(Directory.GetFiles(folderPath, extension, SearchOption.AllDirectories));
                 }
 
+                // Cambia la llamada a AddSongToGrid en LoadMusicFromFolder para usar await
                 foreach (var filePath in musicFiles)
                 {
                     try
                     {
                         var metadata = ExtractMetadata(filePath);
-                        AddSongToGrid(metadata, filePath);
+                        await AddSongToGrid(metadata, filePath);
                     }
                     catch (Exception ex)
                     {
@@ -111,7 +123,7 @@ namespace ReproductorMp3._5
 
         private SongMetadata ExtractMetadata(string filePath)
         {
-            var file = TagLib.File.Create(filePath); // Aquí TagLib.File se usa explícitamente
+            var file = TagLib.File.Create(filePath);
             var metadata = new SongMetadata
             {
                 Title = file.Tag.Title ?? Path.GetFileNameWithoutExtension(filePath),
@@ -139,10 +151,8 @@ namespace ReproductorMp3._5
 
                 using (MemoryStream ms = new MemoryStream(imageData))
                 {
-                    // Crear una copia de la imagen usando un nuevo MemoryStream
                     using (Image tempImage = Image.FromStream(ms))
                     {
-                        // Clonar la imagen para que sea independiente del stream
                         Bitmap clonedImage = new Bitmap(tempImage);
                         return clonedImage;
                     }
@@ -155,18 +165,47 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void AddSongToGrid(SongMetadata metadata, string filePath)
+        private async Task AddSongToGrid(SongMetadata metadata, string filePath)
         {
             int rowIndex = dgvMediaPlayer.Rows.Add();
+
+            // Placeholder inicial mientras se carga portada
             dgvMediaPlayer.Rows[rowIndex].Cells["ColCover"].Value = metadata.Cover ?? GetPlaceholderImage();
             dgvMediaPlayer.Rows[rowIndex].Cells["ColTitle"].Value = metadata.Title;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColArtist"].Value = metadata.Artist;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColAlbum"].Value = metadata.Album;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColDuration"].Value = metadata.Duration;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColRute"].Value = filePath;
+
+            // Si ya tiene portada embebida, no buscamos online
+            if (metadata.Cover != null)
+                return;
+
+            // Buscar portada online de forma asíncrona
+            try
+            {
+                string artist = metadata.Artist ?? "";
+                string album = metadata.Album ?? "";
+                string title = metadata.Title ?? "";
+
+                var onlineCover = await GetOnlineCoverAsync(artist, album, title);
+
+                if (onlineCover != null)
+                {
+                    // Verificar que la fila siga existiendo (no se haya limpiado la grilla)
+                    if (rowIndex >= 0 && rowIndex < dgvMediaPlayer.Rows.Count)
+                    {
+                        dgvMediaPlayer.Rows[rowIndex].Cells["ColCover"].Value = onlineCover;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error asignando portada online: {ex.Message}");
+            }
         }
 
-        private void AddSongToGridFromPlaylist(PlaylistSong song)
+        private async void AddSongToGridFromPlaylist(PlaylistSong song)
         {
             if (!System.IO.File.Exists(song.FilePath))
             {
@@ -180,6 +219,27 @@ namespace ReproductorMp3._5
             dgvMediaPlayer.Rows[rowIndex].Cells["ColAlbum"].Value = song.Album;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColDuration"].Value = song.Duration;
             dgvMediaPlayer.Rows[rowIndex].Cells["ColRute"].Value = song.FilePath;
+
+            try
+            {
+                string artist = song.Artist ?? "";
+                string album = song.Album ?? "";
+                string title = song.Title ?? "";
+
+                var onlineCover = await GetOnlineCoverAsync(artist, album, title);
+
+                if (onlineCover != null)
+                {
+                    if (rowIndex >= 0 && rowIndex < dgvMediaPlayer.Rows.Count)
+                    {
+                        dgvMediaPlayer.Rows[rowIndex].Cells["ColCover"].Value = onlineCover;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error asignando portada online desde playlist: {ex.Message}");
+            }
         }
 
         private void AddSongToPlaylistGrid(PlaylistSong song)
@@ -211,11 +271,39 @@ namespace ReproductorMp3._5
             }
         }
 
-        private void DgvMediaPlayer_RowEnter(object? sender, DataGridViewCellEventArgs e)
+        private async void DgvMediaPlayer_RowEnter(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
             {
                 DisplaySongInfo(e.RowIndex);
+
+                // Opcional: seguir mostrando info de debug
+                var row = dgvMediaPlayer.Rows[e.RowIndex];
+                string filePath = row.Cells["ColRute"].Value?.ToString() ?? "";
+                DebugMetadata(filePath);
+
+                // Ya NO llamamos a LoadLyricsAsync aquí
+                // await LoadLyricsAsync(e.RowIndex);
+            }
+        }
+
+        private void DebugMetadata(string filePath)
+        {
+            try
+            {
+                var file = TagLib.File.Create(filePath);
+
+                Debug.WriteLine("=== INFORMACIÓN EXACTA DEL ARCHIVO ===");
+                Debug.WriteLine($"Archivo: {Path.GetFileName(filePath)}");
+                Debug.WriteLine($"Título (raw): '{file.Tag.Title}'");
+                Debug.WriteLine($"Artista (raw): '{file.Tag.FirstPerformer}'");
+                Debug.WriteLine($"Álbum (raw): '{file.Tag.Album}'");
+                Debug.WriteLine($"Todos los artistas: {string.Join(", ", file.Tag.Performers ?? Array.Empty<string>())}");
+                Debug.WriteLine("====================================");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error al leer metadatos: {ex.Message}");
             }
         }
 
@@ -224,10 +312,221 @@ namespace ReproductorMp3._5
             var row = dgvMediaPlayer.Rows[rowIndex];
             string title = row.Cells["ColTitle"].Value?.ToString() ?? "Desconocido";
             string artist = row.Cells["ColArtist"].Value?.ToString() ?? "Desconocido";
-            string album = row.Cells["ColAlbum"].Value?.ToString() ?? "Desconocido";
-            string duration = row.Cells["ColDuration"].Value?.ToString() ?? "00:00";
 
             this.Text = $"Reproductor MP3 - {title} - {artist}";
+
+            // NUEVO: actualizar portada principal
+            var coverObj = row.Cells["ColCover"].Value;
+            if (coverObj is Image img)
+            {
+                PicPortadaPrincipal.Image = img;
+            }
+            else
+            {
+                PicPortadaPrincipal.Image = GetPlaceholderImage();
+            }
+        }
+
+        private async Task LoadLyricsAsync(int rowIndex)
+        {
+            try
+            {
+                var row = dgvMediaPlayer.Rows[rowIndex];
+                string title = row.Cells["ColTitle"].Value?.ToString() ?? "";
+                string artist = row.Cells["ColArtist"].Value?.ToString() ?? "";
+
+                if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
+                {
+                    txtLyrics.Text = "No se pudo obtener información de la canción.";
+                    return;
+                }
+
+                txtLyrics.Text = "Buscando letra...";
+
+                string? lyrics = await GetLyricsAsync(artist, title);
+
+                if (string.IsNullOrWhiteSpace(lyrics))
+                {
+                    txtLyrics.Text = "Letra no disponible para esta canción.";
+                    return;
+                }
+
+                txtLyrics.Text = lyrics;
+            }
+            catch (Exception ex)
+            {
+                txtLyrics.Text = $"Error al buscar letra: {ex.Message}";
+            }
+        }
+
+        private async Task<string?> GetLyricsAsync(string artist, string title)
+        {
+            try
+            {
+                using var httpClient = new HttpClient
+                {
+                    Timeout = TimeSpan.FromSeconds(15)
+                };
+
+                string cleanArtist = CleanString(artist);
+                string cleanTitle = CleanString(title);
+
+                Debug.WriteLine($"Buscando letra en lyrics.ovh: '{cleanArtist}' - '{cleanTitle}'");
+
+                var lyrics = await TryLyricsOVH(httpClient, cleanArtist, cleanTitle);
+                if (lyrics != null)
+                {
+                    return lyrics;
+                }
+
+                lyrics = await TryChartLyrics(httpClient, cleanArtist, cleanTitle);
+                if (lyrics != null)
+                {
+                    return lyrics;
+                }
+
+                lyrics = await TryAZLyrics(httpClient, cleanArtist, cleanTitle);
+                return lyrics;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en GetLyricsAsync: {ex.Message}");
+                return null;
+            }
+        }
+
+        private async Task<string?> TryLyricsOVH(HttpClient httpClient, string artist, string title)
+        {
+            try
+            {
+                string url = $"https://api.lyrics.ovh/v1/{Uri.EscapeDataString(artist)}/{Uri.EscapeDataString(title)}";
+                Debug.WriteLine($"URL lyrics.ovh: {url}");
+
+                var response = await httpClient.GetAsync(url);
+
+                Debug.WriteLine($"Status lyrics.ovh: {response.StatusCode}");
+
+                if (!response.IsSuccessStatusCode)
+                    return null;
+
+                string jsonContent = await response.Content.ReadAsStringAsync();
+
+                using JsonDocument doc = JsonDocument.Parse(jsonContent);
+                if (!doc.RootElement.TryGetProperty("lyrics", out JsonElement lyricsElement))
+                    return null;
+
+                string? rawLyrics = lyricsElement.GetString();
+                if (string.IsNullOrWhiteSpace(rawLyrics))
+                    return null;
+
+                // Normalizar saltos de línea
+                string formatted = rawLyrics
+                    .Replace("\r\n", "\n")
+                    .Replace("\r", "\n")
+                    .Replace("\\n", "\n")
+                    .TrimEnd();
+
+                return formatted;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"lyrics.ovh error: {ex.Message}");
+                return null;
+            }
+        }
+
+        private async Task<string?> TryChartLyrics(HttpClient httpClient, string artist, string title)
+        {
+            try
+            {
+                string url = $"https://api.chartlyrics.com/apiv1/search/lyric.json?artist={Uri.EscapeDataString(artist)}&song={Uri.EscapeDataString(title)}";
+                Debug.WriteLine($"URL ChartLyrics: {url}");
+
+                var response = await httpClient.GetAsync(url);
+
+                Debug.WriteLine($"Status ChartLyrics: {response.StatusCode}");
+
+                if (!response.IsSuccessStatusCode)
+                    return null;
+
+                string jsonContent = await response.Content.ReadAsStringAsync();
+
+                using JsonDocument doc = JsonDocument.Parse(jsonContent);
+                if (!doc.RootElement.TryGetProperty("lyrics", out JsonElement lyricsElement))
+                    return null;
+
+                string? rawLyrics = lyricsElement.GetString();
+                if (string.IsNullOrWhiteSpace(rawLyrics))
+                    return null;
+
+                // Normalizar saltos de línea
+                string formatted = rawLyrics
+                    .Replace("\r\n", "\n")
+                    .Replace("\r", "\n")
+                    .Replace("\\n", "\n")
+                    .TrimEnd();
+
+                return formatted;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"ChartLyrics error: {ex.Message}");
+                return null;
+            }
+        }
+
+        private async Task<string?> TryAZLyrics(HttpClient httpClient, string artist, string title)
+        {
+            try
+            {
+                string url = $"https://www.azlyrics.com/lyrics/{Uri.EscapeDataString(artist)}/{Uri.EscapeDataString(title)}.html";
+                Debug.WriteLine($"URL AZLyrics: {url}");
+
+                var response = await httpClient.GetAsync(url);
+
+                Debug.WriteLine($"Status AZLyrics: {response.StatusCode}");
+
+                if (!response.IsSuccessStatusCode)
+                    return null;
+
+                string htmlContent = await response.Content.ReadAsStringAsync();
+
+                // Extraer la letra usando expresiones regulares
+                var match = System.Text.RegularExpressions.Regex.Match(htmlContent, @"<div class=""Lyrics"".*?>(?<lyrics>.*?)</div>", System.Text.RegularExpressions.RegexOptions.Singleline);
+                if (!match.Success)
+                    return null;
+
+                string rawLyrics = match.Groups["lyrics"].Value;
+
+                // Limpiar la letra extraída
+                string cleanedLyrics = System.Text.RegularExpressions.Regex.Replace(rawLyrics, "<.*?>", "").Trim();
+
+                return cleanedLyrics;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"AZLyrics error: {ex.Message}");
+                return null;
+            }
+        }
+
+        private string CleanString(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+                return "";
+
+            // Remover: (feat. Artist), [Remix], etc.
+            var cleaned = System.Text.RegularExpressions.Regex.Replace(
+                input, 
+                @"\s*[\(\[].*?[\)\]].*?$|feat\.|ft\.|remix|remaster|version", 
+                "", 
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase
+            ).Trim();
+
+            // Remover espacios múltiples
+            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"\s+", " ");
+
+            return cleaned;
         }
 
         private void PicPlay_Click(object? sender, EventArgs e)
@@ -254,8 +553,6 @@ namespace ReproductorMp3._5
             {
                 StopPlayback();
                 audioFileReader = new AudioFileReader(rutaArchivo);
-
-                // 👈 IMPORTANTE: Establece el volumen ANTES de reproducir
                 audioFileReader.Volume = TrackBarVolume.Value / 100f;
 
                 wavePlayer?.Init(audioFileReader);
@@ -314,7 +611,6 @@ namespace ReproductorMp3._5
                 audioFileReader = null;
             }
 
-            // Limpiar imágenes del DataGridView
             foreach (DataGridViewRow row in dgvMediaPlayer.Rows)
             {
                 if (row.Cells["ColCover"].Value is Image img && !(img is Bitmap))
@@ -326,13 +622,11 @@ namespace ReproductorMp3._5
 
         private void TrackBarVolume_ValueChanged(object? sender, EventArgs e)
         {
-            // Actualiza el volumen solo si hay audio cargado
             if (audioFileReader != null)
             {
                 audioFileReader.Volume = TrackBarVolume.Value / 100f;
             }
 
-            // Actualiza la etiqueta siempre
             lblVolume.Text = $"Volumen: {TrackBarVolume.Value}%";
         }
 
@@ -581,7 +875,6 @@ namespace ReproductorMp3._5
         {
             try
             {
-                // Si se está reproduciendo, pausar antes de abrir en el reproductor externo
                 if (wavePlayer?.PlaybackState == PlaybackState.Playing)
                 {
                     try
@@ -590,7 +883,6 @@ namespace ReproductorMp3._5
                     }
                     catch
                     {
-                        // Silenciar errores al pausar
                     }
                 }
 
@@ -600,7 +892,6 @@ namespace ReproductorMp3._5
                     return;
                 }
 
-                // 👈 FIX: Cambiar "Ruta" por "ColRute"
                 var pathObj = dgvMediaPlayer.SelectedRows[0].Cells["ColRute"].Value;
                 string? path = pathObj?.ToString();
 
@@ -653,6 +944,85 @@ namespace ReproductorMp3._5
         {
             btnOpenWindowsMedia_Click(sender, e);
         }
+
+        private async void BtnBuscarLetra_Click(object? sender, EventArgs e)
+        {
+            if (dgvMediaPlayer.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Selecciona una canción primero.", "Información",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            int rowIndex = dgvMediaPlayer.SelectedRows[0].Index;
+            await LoadLyricsAsync(rowIndex);
+        }
+
+        private async Task<Image?> GetOnlineCoverAsync(string artist, string album, string title)
+{
+    try
+    {
+        using var httpClient = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("ReproductorMp3.5/1.0 (https://github.com/)");
+
+        // 1. Buscar release en MusicBrainz por artista + álbum (preferido)
+        string query = string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(artist) && !string.IsNullOrWhiteSpace(album) && album != "Desconocido")
+        {
+            query = $"artist:{artist} AND release:{album}";
+        }
+        else if (!string.IsNullOrWhiteSpace(artist) && !string.IsNullOrWhiteSpace(title))
+        {
+            // Fallback: artista + título
+            query = $"artist:{artist} AND recording:{title}";
+        }
+        else
+        {
+            return null;
+        }
+
+        string mbUrl = $"https://musicbrainz.org/ws/2/release/?query={Uri.EscapeDataString(query)}&fmt=json&limit=1";
+        Debug.WriteLine($"MusicBrainz URL: {mbUrl}");
+
+        var mbResponse = await httpClient.GetAsync(mbUrl);
+        if (!mbResponse.IsSuccessStatusCode)
+            return null;
+
+        string mbJson = await mbResponse.Content.ReadAsStringAsync();
+        using JsonDocument mbDoc = JsonDocument.Parse(mbJson);
+
+        if (!mbDoc.RootElement.TryGetProperty("releases", out JsonElement releases) ||
+            releases.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        string? releaseId = releases[0].GetProperty("id").GetString();
+        if (string.IsNullOrWhiteSpace(releaseId))
+            return null;
+
+        // 2. Cover Art Archive: obtener portada frontal
+        string coverUrl = $"https://coverartarchive.org/release/{releaseId}/front-250";
+        Debug.WriteLine($"CoverArt URL: {coverUrl}");
+
+        var coverResponse = await httpClient.GetAsync(coverUrl);
+        if (!coverResponse.IsSuccessStatusCode)
+            return null;
+
+        await using var coverStream = await coverResponse.Content.ReadAsStreamAsync();
+        return Image.FromStream(coverStream);
+    }
+    catch (Exception ex)
+    {
+        Debug.WriteLine($"GetOnlineCoverAsync error: {ex.Message}");
+        return null;
+    }
+}
     }
 
     public class SongMetadata

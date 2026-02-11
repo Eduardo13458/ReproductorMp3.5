@@ -59,6 +59,8 @@
             ColPlaylistDuration = new DataGridViewTextBoxColumn();
             ColPlaylistRute = new DataGridViewTextBoxColumn();
             lblPlaylistCanciones = new Label();
+            BtnBuscarLetra = new Button();
+            PicPortadaPrincipal = new PictureBox();
             ((System.ComponentModel.ISupportInitialize)dgvMediaPlayer).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picNext).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picPause).BeginInit();
@@ -67,6 +69,7 @@
             ((System.ComponentModel.ISupportInitialize)TrackBarVolume).BeginInit();
             ((System.ComponentModel.ISupportInitialize)TrackBarTimer).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvPlaylist).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)PicPortadaPrincipal).BeginInit();
             SuspendLayout();
             // 
             // dgvMediaPlayer
@@ -74,19 +77,24 @@
             dgvMediaPlayer.AllowUserToAddRows = false;
             dgvMediaPlayer.AllowUserToDeleteRows = false;
             dgvMediaPlayer.AllowUserToOrderColumns = true;
+            dgvMediaPlayer.BackgroundColor = SystemColors.Highlight;
             dgvMediaPlayer.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvMediaPlayer.Columns.AddRange(new DataGridViewColumn[] { ColCover, ColTitle, ColArtist, ColAlbum, ColDuration, ColRute });
-            dgvMediaPlayer.Location = new Point(12, 12);
+            dgvMediaPlayer.GridColor = Color.PowderBlue;
+            dgvMediaPlayer.Location = new Point(50, 329);
             dgvMediaPlayer.Name = "dgvMediaPlayer";
             dgvMediaPlayer.RowHeadersWidth = 51;
-            dgvMediaPlayer.Size = new Size(802, 318);
+            dgvMediaPlayer.RowTemplate.Height = 80;
+            dgvMediaPlayer.Size = new Size(794, 287);
             dgvMediaPlayer.TabIndex = 0;
             // 
             // ColCover
             // 
+            ColCover.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
             ColCover.HeaderText = "Portada";
             ColCover.MinimumWidth = 6;
             ColCover.Name = "ColCover";
+            ColCover.SortMode = DataGridViewColumnSortMode.Automatic;
             ColCover.Width = 125;
             // 
             // ColTitle
@@ -127,7 +135,7 @@
             // picNext
             // 
             picNext.Image = (Image)resources.GetObject("picNext.Image");
-            picNext.Location = new Point(335, 341);
+            picNext.Location = new Point(462, 642);
             picNext.Name = "picNext";
             picNext.Size = new Size(32, 32);
             picNext.SizeMode = PictureBoxSizeMode.AutoSize;
@@ -137,7 +145,7 @@
             // picPause
             // 
             picPause.Image = (Image)resources.GetObject("picPause.Image");
-            picPause.Location = new Point(297, 341);
+            picPause.Location = new Point(424, 642);
             picPause.Name = "picPause";
             picPause.Size = new Size(32, 32);
             picPause.SizeMode = PictureBoxSizeMode.AutoSize;
@@ -147,7 +155,7 @@
             // picBack
             // 
             picBack.Image = (Image)resources.GetObject("picBack.Image");
-            picBack.Location = new Point(221, 341);
+            picBack.Location = new Point(348, 642);
             picBack.Name = "picBack";
             picBack.Size = new Size(32, 32);
             picBack.SizeMode = PictureBoxSizeMode.AutoSize;
@@ -157,7 +165,7 @@
             // picPlay
             // 
             picPlay.Image = (Image)resources.GetObject("picPlay.Image");
-            picPlay.Location = new Point(259, 341);
+            picPlay.Location = new Point(386, 642);
             picPlay.Name = "picPlay";
             picPlay.Size = new Size(32, 32);
             picPlay.SizeMode = PictureBoxSizeMode.AutoSize;
@@ -166,25 +174,25 @@
             // 
             // TrackBarVolume
             // 
-            TrackBarVolume.BackColor = SystemColors.ActiveBorder;
-            TrackBarVolume.Location = new Point(12, 388);
+            TrackBarVolume.BackColor = Color.DodgerBlue;
+            TrackBarVolume.Location = new Point(128, 693);
             TrackBarVolume.Maximum = 100;
             TrackBarVolume.Name = "TrackBarVolume";
-            TrackBarVolume.Size = new Size(169, 56);
+            TrackBarVolume.Size = new Size(171, 56);
             TrackBarVolume.TabIndex = 5;
             TrackBarVolume.Value = 20;
             // 
             // TrackBarTimer
             // 
-            TrackBarTimer.BackColor = SystemColors.ActiveBorder;
-            TrackBarTimer.Location = new Point(359, 388);
+            TrackBarTimer.BackColor = Color.DodgerBlue;
+            TrackBarTimer.Location = new Point(477, 693);
             TrackBarTimer.Name = "TrackBarTimer";
             TrackBarTimer.Size = new Size(217, 56);
             TrackBarTimer.TabIndex = 6;
             // 
             // btnOpenFolder
             // 
-            btnOpenFolder.Location = new Point(10, 450);
+            btnOpenFolder.Location = new Point(128, 755);
             btnOpenFolder.Name = "btnOpenFolder";
             btnOpenFolder.Size = new Size(111, 29);
             btnOpenFolder.TabIndex = 7;
@@ -193,7 +201,7 @@
             // 
             // btnSavePlaylist
             // 
-            btnSavePlaylist.Location = new Point(127, 450);
+            btnSavePlaylist.Location = new Point(245, 755);
             btnSavePlaylist.Name = "btnSavePlaylist";
             btnSavePlaylist.Size = new Size(139, 29);
             btnSavePlaylist.TabIndex = 8;
@@ -202,7 +210,7 @@
             // 
             // btnCargarPlaylist
             // 
-            btnCargarPlaylist.Location = new Point(272, 450);
+            btnCargarPlaylist.Location = new Point(390, 755);
             btnCargarPlaylist.Name = "btnCargarPlaylist";
             btnCargarPlaylist.Size = new Size(111, 29);
             btnCargarPlaylist.TabIndex = 9;
@@ -211,7 +219,7 @@
             // 
             // btnOpenWindowsMedia
             // 
-            btnOpenWindowsMedia.Location = new Point(389, 450);
+            btnOpenWindowsMedia.Location = new Point(507, 755);
             btnOpenWindowsMedia.Name = "btnOpenWindowsMedia";
             btnOpenWindowsMedia.Size = new Size(218, 29);
             btnOpenWindowsMedia.TabIndex = 10;
@@ -221,17 +229,20 @@
             // 
             // txtLyrics
             // 
-            txtLyrics.Location = new Point(1159, 341);
+            txtLyrics.Location = new Point(862, 12);
             txtLyrics.Multiline = true;
             txtLyrics.Name = "txtLyrics";
+            txtLyrics.ReadOnly = true;
             txtLyrics.Size = new Size(534, 318);
             txtLyrics.TabIndex = 11;
+            txtLyrics.TextAlign = HorizontalAlignment.Center;
             // 
             // lblVolume
             // 
             lblVolume.AutoSize = true;
-            lblVolume.BackColor = SystemColors.AppWorkspace;
-            lblVolume.Location = new Point(187, 401);
+            lblVolume.BackColor = Color.WhiteSmoke;
+            lblVolume.ForeColor = SystemColors.ActiveCaptionText;
+            lblVolume.Location = new Point(305, 706);
             lblVolume.Name = "lblVolume";
             lblVolume.Size = new Size(91, 20);
             lblVolume.TabIndex = 12;
@@ -241,8 +252,9 @@
             // lblTiempoActual
             // 
             lblTiempoActual.AutoSize = true;
-            lblTiempoActual.BackColor = SystemColors.AppWorkspace;
-            lblTiempoActual.Location = new Point(582, 401);
+            lblTiempoActual.BackColor = Color.WhiteSmoke;
+            lblTiempoActual.ForeColor = SystemColors.ActiveCaptionText;
+            lblTiempoActual.Location = new Point(700, 706);
             lblTiempoActual.Name = "lblTiempoActual";
             lblTiempoActual.Size = new Size(44, 20);
             lblTiempoActual.TabIndex = 13;
@@ -251,7 +263,7 @@
             // 
             // btnAgregarAPlaylist
             // 
-            btnAgregarAPlaylist.Location = new Point(935, 73);
+            btnAgregarAPlaylist.Location = new Point(105, 831);
             btnAgregarAPlaylist.Name = "btnAgregarAPlaylist";
             btnAgregarAPlaylist.Size = new Size(218, 29);
             btnAgregarAPlaylist.TabIndex = 14;
@@ -260,7 +272,7 @@
             // 
             // btnLimpiarPlaylist
             // 
-            btnLimpiarPlaylist.Location = new Point(935, 108);
+            btnLimpiarPlaylist.Location = new Point(329, 831);
             btnLimpiarPlaylist.Name = "btnLimpiarPlaylist";
             btnLimpiarPlaylist.Size = new Size(218, 29);
             btnLimpiarPlaylist.TabIndex = 15;
@@ -273,11 +285,11 @@
             dgvPlaylist.AllowUserToDeleteRows = false;
             dgvPlaylist.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvPlaylist.Columns.AddRange(new DataGridViewColumn[] { ColPlaylistTitle, ColPlaylistArtist, ColPlaylistDuration, ColPlaylistRute });
-            dgvPlaylist.Location = new Point(1159, 12);
+            dgvPlaylist.Location = new Point(862, 336);
             dgvPlaylist.Name = "dgvPlaylist";
             dgvPlaylist.ReadOnly = true;
             dgvPlaylist.RowHeadersWidth = 51;
-            dgvPlaylist.Size = new Size(534, 318);
+            dgvPlaylist.Size = new Size(534, 280);
             dgvPlaylist.TabIndex = 16;
             // 
             // ColPlaylistTitle
@@ -316,18 +328,40 @@
             // 
             lblPlaylistCanciones.AutoSize = true;
             lblPlaylistCanciones.BackColor = SystemColors.AppWorkspace;
-            lblPlaylistCanciones.Location = new Point(955, 44);
+            lblPlaylistCanciones.Location = new Point(1402, 341);
             lblPlaylistCanciones.Name = "lblPlaylistCanciones";
             lblPlaylistCanciones.Size = new Size(175, 20);
             lblPlaylistCanciones.TabIndex = 17;
             lblPlaylistCanciones.Text = "Canciones en la playlist 0";
             lblPlaylistCanciones.TextAlign = ContentAlignment.MiddleCenter;
             // 
+            // BtnBuscarLetra
+            // 
+            BtnBuscarLetra.Location = new Point(553, 831);
+            BtnBuscarLetra.Name = "BtnBuscarLetra";
+            BtnBuscarLetra.Size = new Size(218, 29);
+            BtnBuscarLetra.TabIndex = 18;
+            BtnBuscarLetra.Text = "Buscar Letra";
+            BtnBuscarLetra.UseVisualStyleBackColor = true;
+            // 
+            // PicPortadaPrincipal
+            // 
+            PicPortadaPrincipal.BackgroundImageLayout = ImageLayout.Center;
+            PicPortadaPrincipal.Location = new Point(50, 12);
+            PicPortadaPrincipal.Name = "PicPortadaPrincipal";
+            PicPortadaPrincipal.Size = new Size(794, 311);
+            PicPortadaPrincipal.TabIndex = 19;
+            PicPortadaPrincipal.TabStop = false;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1741, 926);
+            BackColor = SystemColors.ControlDarkDark;
+            BackgroundImageLayout = ImageLayout.Stretch;
+            ClientSize = new Size(1859, 1055);
+            Controls.Add(PicPortadaPrincipal);
+            Controls.Add(BtnBuscarLetra);
             Controls.Add(lblPlaylistCanciones);
             Controls.Add(dgvPlaylist);
             Controls.Add(btnLimpiarPlaylist);
@@ -356,6 +390,7 @@
             ((System.ComponentModel.ISupportInitialize)TrackBarVolume).EndInit();
             ((System.ComponentModel.ISupportInitialize)TrackBarTimer).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvPlaylist).EndInit();
+            ((System.ComponentModel.ISupportInitialize)PicPortadaPrincipal).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -391,5 +426,7 @@
         private DataGridViewTextBoxColumn ColAlbum;
         private DataGridViewTextBoxColumn ColDuration;
         private DataGridViewTextBoxColumn ColRute;
+        private Button BtnBuscarLetra;
+        private PictureBox PicPortadaPrincipal;
     }
 }
